@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
 import StatusBadge from '../components/StatusBadge.jsx'
-import { formatDate, isActiveStatus, SLIDE_TYPE_LABELS } from '../labels.js'
+import { formatDate, isActiveStatus } from '../labels.js'
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'Все' },

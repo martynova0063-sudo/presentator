@@ -69,6 +69,19 @@ export default function ThemePicker({ value, onChange }) {
             </button>
           )
         })}
+        <button
+          type="button"
+          className={`palette-card ${value.templateId === 'rosvodokanal' ? 'palette-card-active' : ''}`}
+          onClick={() => onChange({ templateId: 'rosvodokanal', templateVersionId: null })}
+        >
+          <div className="palette-swatches">
+            {['1074B9', 'FFFFFF', '243970'].map((color, i) => (
+              <span key={i} className="palette-dot" style={{ background: `#${color}` }} />
+            ))}
+          </div>
+          <span className="palette-name">Росводоканал</span>
+          <span className="palette-desc">Фирменный стиль: логотип, волна, палитра Pantone</span>
+        </button>
       </div>
       {error && <p className="alert alert-error">{error}</p>}
     </>

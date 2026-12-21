@@ -131,7 +131,7 @@ export default function GeneratePage() {
       avgConfidence: Math.round((totalConf / recommendations.length) * 100) / 100,
       totalSlides: recommendations.length,
     }
-  }, [form.text, form.slidesJson, form.slidesCount, form.fastMode, form.audience, form.tone])
+  }, [form])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -242,7 +242,7 @@ export default function GeneratePage() {
           <summary>Структурированные данные (для опытных пользователей)</summary>
           <label className="field">
             <span className="hint">
-              Список слайдов в формате JSON, например: [{'{'}"title": "Продажи", "chart": {'{'}"categories": ["2023", "2024"], "series": [{'{'}"name": "Выручка", "values": [10, 12]{'}'}]{'}'}{'}'}]
+              {'Список слайдов в формате JSON, например: [{"title": "Продажи", "chart": {"categories": ["2023", "2024"], "series": [{"name": "Выручка", "values": [10, 12]}]}}]'}
             </span>
             <textarea
               className="input textarea mono"

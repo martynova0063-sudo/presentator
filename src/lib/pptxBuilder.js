@@ -38,7 +38,7 @@ const ROSVODOKANAL_ASSET_PATHS = {
   wave: '/assets/rosvodokanal/wave.png',
 }
 
-const ROSVODOKANAL_COLORS = {
+export const ROSVODOKANAL_COLORS = {
   primary: '1074B9',
   dark: '243970',
   light: 'FFFFFF',

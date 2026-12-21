@@ -1,6 +1,6 @@
 import { supabase } from './lib/supabase.js'
 import { buildOutline } from './lib/content.js'
-import { buildPptx, getThemeByKey } from './lib/pptxBuilder.js'
+import { buildPptx, getThemeByKey, ROSVODOKANAL_COLORS } from './lib/pptxBuilder.js'
 import { buildPdf } from './lib/pdfBuilder.js'
 import { saveBlob } from './lib/saveBlob.js'
 import { getVersionTheme } from './templatesApi.js'
@@ -169,12 +169,14 @@ function mapTask(row) {
 }
 
 async function resolveTheme(req, visualAdvisor) {
+  if (req.template_id === 'rosvodokanal') {
+    const baseTheme = req.template_version_id
+      ? await getVersionTheme(req.template_version_id)
+      : getThemeByKey('default')
+    return { ...baseTheme, brandId: 'rosvodokanal', colors: ROSVODOKANAL_COLORS }
+  }
   if (req.template_version_id) {
-    const theme = await getVersionTheme(req.template_version_id)
-    if (req.template_id === 'rosvodokanal') {
-      return { ...theme, brandId: 'rosvodokanal' }
-    }
-    return theme
+    return getVersionTheme(req.template_version_id)
   }
   return getThemeByKey(visualAdvisor ? 'corporate' : req.template_id || 'default')
 }
@@ -184,6 +186,11 @@ async function generatePresentation(task) {
   const outline = buildOutline(req)
   const theme = await resolveTheme(req, outline.some((slide) => slide.visualAdvisor))
 
+  console.info('[Presentator] Сборка PPTX', {
+    template_id: req.template_id,
+    template_version_id: req.template_version_id,
+    brand: theme.brandId ?? null,
+  })
   const pptxBlob = await buildPptx(task.title, outline, theme)
   const pptxFileName = `presentations/${task.id}/${Date.now()}.pptx`
   const { error: pptxError } = await supabase.storage
