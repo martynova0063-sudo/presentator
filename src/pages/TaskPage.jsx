@@ -179,7 +179,10 @@ export default function TaskPage() {
         <RebuildDialog
           task={task}
           onClose={() => setRebuilding(false)}
-          onRebuilt={(rebuilt) => navigate(`/tasks/${rebuilt.id}`)}
+          onRebuilt={(rebuilt) => {
+            setRebuilding(false)
+            navigate(`/tasks/${rebuilt.id}`)
+          }}
         />
       )}
 
