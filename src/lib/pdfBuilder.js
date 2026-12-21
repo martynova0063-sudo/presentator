@@ -7,6 +7,27 @@ function hexToRgb(hex) {
 const SLIDE_W = 297
 const SLIDE_H = 190
 const MARGIN = 18
+const BRAND_ASSET_PATHS = {
+  logoVertical: '/assets/rosvodokanal/logo_vertical.png',
+  logoHorizontal: '/assets/rosvodokanal/logo_horizontal.png',
+  wave: '/assets/rosvodokanal/wave.png',
+}
+
+async function loadImageData(path) {
+  const response = await fetch(path)
+  if (!response.ok) throw new Error(`Не удалось загрузить ассет шаблона: ${path}`)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return `data:image/png;base64,${btoa(binary)}`
+}
+
+async function loadBrandAssets() {
+  const [logoVertical, logoHorizontal, wave] = await Promise.all(
+    Object.values(BRAND_ASSET_PATHS).map(loadImageData),
+  )
+  return { logoVertical, logoHorizontal, wave }
+}
 
 function rgb(arr) {
   return { r: arr[0], g: arr[1], b: arr[2] }
@@ -32,7 +53,7 @@ function addBackground(doc, theme) {
   doc.rect(0, 0, SLIDE_W, SLIDE_H, 'F')
 }
 
-function addTitleSlide(doc, title, theme, visualAdvisor) {
+function addTitleSlide(doc, title, theme, visualAdvisor, brandAssets) {
   const c = theme.colors
   setFill(doc, visualAdvisor ? [226, 232, 240] : c.dark)
   doc.rect(0, 0, SLIDE_W, SLIDE_H, 'F')
@@ -59,9 +80,13 @@ function addTitleSlide(doc, title, theme, visualAdvisor) {
 
   setFill(doc, c.primary)
   doc.rect(visualAdvisor ? (SLIDE_W - 60) / 2 : MARGIN, 70 + lines.length * 12 + 6, 60, 1.5, 'F')
+  if (brandAssets) {
+    doc.addImage(brandAssets.logoVertical, 'PNG', 129.5, 8, 38, 51)
+    doc.addImage(brandAssets.wave, 'PNG', 0, 127, SLIDE_W, 63)
+  }
 }
 
-function addSlideHeader(doc, spec, theme) {
+function addSlideHeader(doc, spec, theme, brandAssets) {
   const c = theme.colors
   if (spec.visualAdvisor) {
     setFill(doc, c.primary)
@@ -79,6 +104,18 @@ function addSlideHeader(doc, spec, theme) {
 
   setFill(doc, c.primary)
   doc.rect(MARGIN, 18 + lines.length * 9 + 2, 40, 1, 'F')
+  if (brandAssets) {
+    doc.addImage(brandAssets.logoHorizontal, 'PNG', 250, 5, 29, 11)
+    doc.addImage(brandAssets.wave, 'PNG', 0, 179, SLIDE_W, 11)
+  }
+}
+
+function addClosingSlide(doc, theme, brandAssets) {
+  addBackground(doc, theme)
+  if (brandAssets) {
+    doc.addImage(brandAssets.logoVertical, 'PNG', 130, 28, 37, 49)
+    doc.addImage(brandAssets.wave, 'PNG', 0, 154, SLIDE_W, 36)
+  }
 }
 
 function addPageNumber(doc, number, theme) {
@@ -312,17 +349,26 @@ export async function buildPdf(title, slides, presentationTheme) {
   const visualAdvisor = slides.some((slide) => slide.visualAdvisor)
   const colors = Object.fromEntries(Object.entries(presentationTheme.colors).map(([key, hex]) => [key, hexToRgb(hex)]))
   const theme = { colors, font: 'DejaVuSans' }
+  const brandAssets = presentationTheme.brandId === 'rosvodokanal'
+    ? await loadBrandAssets()
+    : null
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [SLIDE_W, SLIDE_H] })
   await loadFont(doc, '/fonts/DejaVuSans.ttf', 'DejaVuSans.ttf', 'normal')
   await loadFont(doc, '/fonts/DejaVuSans-Bold.ttf', 'DejaVuSans-Bold.ttf', 'bold')
 
-  addTitleSlide(doc, title, theme, visualAdvisor)
+  addTitleSlide(doc, title, theme, visualAdvisor, brandAssets)
   addPageNumber(doc, 1, theme)
 
   for (const [index, spec] of slides.entries()) {
     doc.addPage()
+    if (spec.type === 'closing' && brandAssets) {
+      addClosingSlide(doc, theme, brandAssets)
+      addPageNumber(doc, index + 2, theme)
+      continue
+    }
+
     addBackground(doc, theme)
-    addSlideHeader(doc, spec, theme)
+    addSlideHeader(doc, spec, theme, brandAssets)
     addPageNumber(doc, index + 2, theme)
 
     const yStart = 36
