@@ -3,10 +3,29 @@ import { Link, useNavigate } from 'react-router-dom'
 import TemplateFormDialog from '../components/TemplateFormDialog.jsx'
 import { formatDate } from '../labels.js'
 import { installReferenceTemplate, listTemplates } from '../templatesApi.js'
+import {
+  deleteBrandProfile,
+  downloadProfileJson,
+  listBrandProfiles,
+  PROFILE_STATUS_LABELS,
+} from '../brandProfilesApi.js'
+
+function MiniPalette({ profile }) {
+  const colors = [...(profile.palette?.primary ?? []), ...(profile.palette?.secondary ?? [])].slice(0, 6)
+  if (colors.length === 0) return null
+  return (
+    <div className="palette-swatches">
+      {colors.map((color, i) => (
+        <span key={i} className="palette-dot" style={{ background: color.hex }} title={color.name} />
+      ))}
+    </div>
+  )
+}
 
 export default function CorporateTemplatesPage() {
   const navigate = useNavigate()
   const [templates, setTemplates] = useState(null)
+  const [profiles, setProfiles] = useState(null)
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
   const [installing, setInstalling] = useState(false)
@@ -18,6 +37,9 @@ export default function CorporateTemplatesPage() {
         setError('')
       })
       .catch((err) => setError(err.message))
+    listBrandProfiles()
+      .then((data) => setProfiles(data))
+      .catch((err) => console.error('brand profiles load failed', err))
   }, [])
 
   useEffect(() => {
@@ -38,6 +60,16 @@ export default function CorporateTemplatesPage() {
     }
   }
 
+  const removeProfile = async (profile) => {
+    if (!window.confirm(`Удалить профиль бренда «${profile.brand_name}»?`)) return
+    try {
+      await deleteBrandProfile(profile)
+      setProfiles((current) => current.filter((item) => item.id !== profile.id))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   return (
     <section className="page">
       <header className="page-header">
@@ -52,6 +84,7 @@ export default function CorporateTemplatesPage() {
             >
               {installing ? 'Добавляем эталон…' : 'Установить «Росводоканал»'}
             </button>
+            <Link to="/brand-import" className="btn btn-ghost">Импорт брендбука (PDF)</Link>
             <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
               Загрузить шаблон
             </button>
@@ -95,6 +128,63 @@ export default function CorporateTemplatesPage() {
           ))}
         </ul>
       )}
+
+      <section className="stack">
+        <h2 className="subtitle">Профили брендов</h2>
+        {profiles === null && <p className="muted">Загружаем профили…</p>}
+        {profiles?.length === 0 && (
+          <p className="muted small">
+            Пока нет ни одного профиля. Загрузите PDF-брендбук через «Импорт брендбука (PDF)».
+          </p>
+        )}
+        {profiles?.length > 0 && (
+          <ul className="list">
+            {profiles.map((profile) => (
+              <li key={profile.id}>
+                <div className="card list-item">
+                  <div className="list-item-main">
+                    <strong className="list-title">{profile.brand_name}</strong>
+                    <div className="list-item-meta">
+                      <MiniPalette profile={profile.profile} />
+                      <span className="muted small">
+                        Ассетов: {Object.keys(profile.asset_keys ?? {}).length || (profile.profile?.assets?.length ?? 0)}
+                      </span>
+                      <span className="muted small">
+                        Обновлён {formatDate(profile.updated_at)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="list-meta brand-profile-actions">
+                    {profile.currentVersion && (
+                      <span className="tag tag-success">Версия {profile.currentVersion.version_number}</span>
+                    )}
+                    <span className={`tag ${profile.profile?.status === 'parsed' ? 'tag-success' : ''}`}>
+                      {PROFILE_STATUS_LABELS[profile.profile?.status] ?? 'Требует проверки'}
+                    </span>
+                    <Link to={`/brand-profiles/${profile.id}`} className="btn btn-ghost btn-sm">
+                      Открыть карту признаков
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => downloadProfileJson(profile)}
+                    >
+                      Скачать JSON
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => removeProfile(profile)}
+                    >
+                      Удалить
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {creating && (
         <TemplateFormDialog

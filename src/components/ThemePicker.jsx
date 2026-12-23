@@ -1,25 +1,41 @@
 import { useEffect, useState } from 'react'
 import { getThemes } from '../lib/pptxBuilder.js'
 import { listTemplates } from '../templatesApi.js'
+import { getBrandProfileForTemplate } from '../brandProfilesApi.js'
 
 const BUILT_IN_THEMES = getThemes()
 
 export default function ThemePicker({ value, onChange }) {
   const [templates, setTemplates] = useState([])
   const [error, setError] = useState('')
+  const [reviewProfile, setReviewProfile] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     listTemplates()
       .then((data) => {
         if (cancelled) return
-        setTemplates(data.filter((template) => template.current))
+        const withCurrent = data.filter((template) => template.current)
+        setTemplates(withCurrent)
+        const selectedId = value.templateVersionId ?? value.templateId
+        const selected = withCurrent.find(
+          (template) => template.id === selectedId || template.current?.id === selectedId,
+        )
+        if (selected && selected.brand !== 'rosvodokanal') {
+          getBrandProfileForTemplate(selected.id)
+            .then((profile) => {
+              if (!cancelled && profile?.profile?.status === 'needs_review') setReviewProfile(true)
+            })
+            .catch(() => {})
+        } else if (!cancelled) {
+          setReviewProfile(false)
+        }
       })
       .catch((err) => !cancelled && setError(err.message))
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [value.templateId, value.templateVersionId])
 
   return (
     <>
@@ -83,6 +99,9 @@ export default function ThemePicker({ value, onChange }) {
           <span className="palette-desc">Фирменный стиль: логотип, волна, палитра Pantone</span>
         </button>
       </div>
+      {reviewProfile && (
+        <p className="brand-warning">Профиль бренда требует проверки</p>
+      )}
       {error && <p className="alert alert-error">{error}</p>}
     </>
   )

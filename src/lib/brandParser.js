@@ -3,14 +3,6 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
-const SECTION_PATTERNS = [
-  { key: 'colors', re: /фирменн\w*\s+цвет/i },
-  { key: 'fonts', re: /фирменн\w*\s+шрифт|шрифт/i },
-  { key: 'logo', re: /логотип/i },
-  { key: 'forbidden', re: /недопустим\w*/i },
-  { key: 'wave', re: /волн/i },
-]
-
 const SECTION_SPLIT_RE = /^\d+\.\d+\s+/
 
 const PANTONE_RE = /Pantone\s*[-:—]?\s*(\d{2,4}\s?[A-Z]?)(?=\s*(?:C\b|$|\s{2}|[,;.]|и\b))/i
