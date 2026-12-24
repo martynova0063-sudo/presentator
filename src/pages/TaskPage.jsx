@@ -4,6 +4,7 @@ import { api, downloadResult, downloadPdfResult, getPreviewBlob } from '../api.j
 import PreviewDialog from '../components/PreviewDialog.jsx'
 import RebuildDialog from '../components/RebuildDialog.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
+import EditContentDialog from '../components/EditContentDialog.jsx'
 import { formatDate, isActiveStatus, SLIDE_TYPE_LABELS } from '../labels.js'
 
 export default function TaskPage() {
@@ -14,6 +15,7 @@ export default function TaskPage() {
   const [downloadError, setDownloadError] = useState('')
   const [rebuilding, setRebuilding] = useState(false)
   const [previewing, setPreviewing] = useState(false)
+  const [editingContent, setEditingContent] = useState(false)
 
   const load = useCallback(() => {
     api
@@ -111,6 +113,14 @@ export default function TaskPage() {
           </button>
           <button
             type="button"
+            className="btn btn-secondary"
+            disabled={isActiveStatus(task.status) || !(task.outline && task.outline.length)}
+            onClick={() => setEditingContent(true)}
+          >
+            Изменить содержание
+          </button>
+          <button
+            type="button"
             className="btn btn-ghost"
             disabled={isActiveStatus(task.status)}
             onClick={openRebuild}
@@ -173,6 +183,17 @@ export default function TaskPage() {
             ))}
           </ol>
         </section>
+      )}
+
+      {editingContent && (
+        <EditContentDialog
+          task={task}
+          onClose={() => setEditingContent(false)}
+          onRebuilt={(rebuilt) => {
+            setEditingContent(false)
+            navigate(`/tasks/${rebuilt.id}`)
+          }}
+        />
       )}
 
       {rebuilding && (
